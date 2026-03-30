@@ -1,0 +1,141 @@
+
+<style>
+* { box-sizing: border-box; }
+body { margin: 0; }
+.bingo-wrap { padding: 1rem 0.5rem 1.5rem; }
+.bingo-title { font-size: 16px; font-weight: 500; color: var(--color-text-primary); margin-bottom: 4px; }
+.bingo-sub { font-size: 13px; color: var(--color-text-secondary); margin-bottom: 16px; }
+.roles-row { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
+.role-badge { font-size: 12px; padding: 4px 10px; border-radius: 20px; border: 0.5px solid var(--color-border-secondary); color: var(--color-text-secondary); background: var(--color-background-secondary); }
+.grid { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 8px; }
+.cell { border: 0.5px solid var(--color-border-secondary); border-radius: 8px; padding: 10px 10px 8px; background: var(--color-background-primary); cursor: pointer; transition: border-color .15s, background .15s; position: relative; }
+.cell:hover { border-color: var(--color-border-primary); background: var(--color-background-secondary); }
+.cell.checked { border-color: #0F6E56; background: #E1F5EE; }
+.cell.checked .cell-concept { color: #085041; }
+.cell.checked .cell-def { color: #0F6E56; }
+.cell.checked .ref-tag { background: #9FE1CB; color: #04342C; }
+.concept-en { font-size: 12px; font-weight: 500; color: var(--color-text-primary); margin-bottom: 1px; }
+.concept-zh { font-size: 13px; font-weight: 500; color: var(--color-text-primary); margin-bottom: 4px; }
+.cell-def { font-size: 11px; color: var(--color-text-secondary); line-height: 1.5; margin-bottom: 6px; }
+.ref-tag { display: inline-block; font-size: 10px; padding: 2px 6px; border-radius: 4px; background: var(--color-background-secondary); color: var(--color-text-tertiary); border: 0.5px solid var(--color-border-tertiary); margin-bottom: 6px; }
+.check-row { display: flex; align-items: center; gap: 6px; margin-top: 4px; }
+.check-icon { width: 16px; height: 16px; border: 1.5px solid var(--color-border-secondary); border-radius: 3px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; }
+.cell.checked .check-icon { background: #0F6E56; border-color: #0F6E56; }
+.check-icon svg { display: none; }
+.cell.checked .check-icon svg { display: block; }
+.check-label { font-size: 11px; color: var(--color-text-tertiary); }
+.role-sel { font-size: 11px; padding: 2px 6px; border-radius: 4px; border: 0.5px solid var(--color-border-tertiary); background: var(--color-background-secondary); color: var(--color-text-secondary); cursor: pointer; }
+.note-input { font-size: 11px; width: 100%; border: 0.5px solid var(--color-border-tertiary); border-radius: 4px; padding: 3px 6px; background: var(--color-background-secondary); color: var(--color-text-primary); margin-top: 4px; resize: none; }
+.warn-tag { display: inline-block; font-size: 10px; padding: 2px 7px; border-radius: 4px; background: #FAEEDA; color: #633806; border: 0.5px solid #FAC775; margin-bottom: 6px; }
+.counter { font-size: 13px; color: var(--color-text-secondary); margin-top: 14px; }
+.counter span { font-weight: 500; color: var(--color-text-primary); }
+</style>
+<div class="bingo-wrap">
+<div class="bingo-title">Community Concept Bingo — 觀察者表格</div>
+<div class="bingo-sub">點擊格仔標記已出現的概念 · 選擇角色並加上筆記</div>
+<div class="roles-row">
+  <span class="role-badge">A 社區社工</span>
+  <span class="role-badge">B 長期照顧者 羅伯</span>
+  <span class="role-badge">C 失業單親母親</span>
+  <span class="role-badge">D 北河同行 明哥</span>
+  <span class="role-badge">E 大學生義工</span>
+</div>
+<div class="grid" id="grid"></div>
+<div class="counter" id="counter">已標記：<span id="cnt">0</span> / 9 格</div>
+</div>
+<script>
+const ROLES = ['—','A 社區社工','B 羅伯','C 單親母親','D 明哥','E 大學生'];
+const cells = [
+  {
+    en:'Hidden Assets',zh:'隱藏資產',
+    def:'社區中本身已存在、但容易被忽略的資源、能力或優勢',
+    ref:'Harkins (2020); Cavaye & Ross (2019)',
+    note:'✓ 兩篇均強調 asset-based approaches：識別社區現有但未被看見的能力，是復元/韌性的核心',
+    warn:null
+  },
+  {
+    en:'Co-design',zh:'共同設計',
+    def:'由居民一同參與構思和設計方案，而不是單由專業人士決定',
+    ref:'Harkins (2020); Rippon et al. (2020)',
+    note:'✓ Harkins：社區復元方案必須加入居民的觀點與智慧；Rippon：倡議市民與機構共同設計本地資源',
+    warn:null
+  },
+  {
+    en:'Agency',zh:'能動性',
+    def:'居民不是被動接受幫助，而是有能力影響自己生活和社區的人',
+    ref:'Cavaye & Ross (2019); Wan et al. (2020)',
+    note:'✓ Cavaye & Ross 將 agency 列為社區韌性的核心特徵；Wan et al. 示範香港居民自發行動而非依賴政府',
+    warn:null
+  },
+  {
+    en:'Trust',zh:'信任',
+    def:'人與人之間的信賴關係，是社區互助的重要基礎',
+    ref:'Chan et al. (2021); Wan et al. (2020)',
+    note:'✓ Chan et al.：社會資本以信任與互相幫助為核心指標；Wan et al.：對政府的不信任反而激活民間互助',
+    warn:null
+  },
+  {
+    en:'Immediate Needs',zh:'即時需要',
+    def:'食物、租金、照顧壓力等眼前最迫切的生活需要',
+    ref:'Harkins (2020)',
+    note:'✓ Harkins Section 1：弱勢群體在封鎖期間面對食物、收入、護理服務中斷等即時需要',
+    warn:null
+  },
+  {
+    en:'Livelihood Security',zh:'生計保障',
+    def:'穩定收入、工作機會或長遠生活保障',
+    ref:'Harkins (2020); Chan et al. (2021)',
+    note:'✓ Harkins：失業/不穩定工作是脆弱性的主要驅動因素；Chan et al.：經濟活躍群體的憂慮尤以收入與工作為主',
+    warn:null
+  },
+  {
+    en:'Bottom-up Mobilization',zh:'由下而上動員',
+    def:'由居民自發組織和回應需要，而不是單靠政府主導',
+    ref:'Wan et al. (2020); Rippon et al. (2020)',
+    note:'✓ Wan et al.：香港社區自發分發口罩、建立資訊平台；Rippon：居民自組互助網絡填補政府空缺',
+    warn:null
+  },
+  {
+    en:'Community Infrastructure',zh:'社區基礎設施',
+    def:'社區中可被運用的空間、網絡、人流或現有資源',
+    ref:'Rippon et al. (2020); Cavaye & Ross (2019)',
+    note:'✓ Rippon：社區咖啡廳改為食物銀行廚房；Cavaye & Ross：社區資本（physical, social, cultural）是韌性的物質基礎',
+    warn:null
+  },
+  {
+    en:'Intergenerational Collaboration',zh:'跨代協作',
+    def:'不同年齡的人互相配合、互補優勢、共同合作',
+    ref:'—',
+    note:'⚠ 五篇文章均未直接討論跨代協作。最近似的是 Chan et al.（2021）指出長者在疫情中依賴社會連結，以及 Harkins 提到老年人脆弱性，但均非跨代合作的正面論述。建議改為「照顧負擔 Caring Burden」（Harkins）或調整定義貼近文獻。',
+    warn:'文獻支持較弱，建議調整'
+  },
+];
+
+const grid = document.getElementById('grid');
+const cntEl = document.getElementById('cnt');
+let checked = new Array(9).fill(false);
+
+cells.forEach((c, i) => {
+  const div = document.createElement('div');
+  div.className = 'cell';
+  div.innerHTML = `
+    <div class="concept-en">${c.en}</div>
+    <div class="concept-zh">${c.zh}</div>
+    <div class="cell-def">${c.def}</div>
+    ${c.warn ? `<span class="warn-tag">⚠ ${c.warn}</span>` : `<span class="ref-tag">${c.ref}</span>`}
+    <div class="check-row">
+      <div class="check-icon"><svg width="10" height="8" viewBox="0 0 10 8"><path d="M1 4L4 7L9 1" stroke="white" stroke-width="1.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+      <select class="role-sel" onclick="event.stopPropagation()">
+        ${ROLES.map(r=>`<option>${r}</option>`).join('')}
+      </select>
+    </div>
+    <textarea class="note-input" rows="1" placeholder="備注..." onclick="event.stopPropagation()" onfocus="this.rows=2" onblur="this.rows=1"></textarea>
+  `;
+  div.addEventListener('click', () => {
+    checked[i] = !checked[i];
+    div.classList.toggle('checked', checked[i]);
+    cntEl.textContent = checked.filter(Boolean).length;
+  });
+  grid.appendChild(div);
+});
+</script>
